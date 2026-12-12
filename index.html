@@ -154,7 +154,7 @@
                 <h1 class="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight">한국펫고등학교 실습견 관리 시스템</h1>
                 <span id="roleModeBadge" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-sky-100 text-sky-800 border border-sky-200">🧑‍🎓 학생 모드</span>
                 <span id="syncStatusBadge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>실시간 연동 중
+                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>절약 동기화
                 </span>
               </div>
               <p class="text-xs text-slate-500">아침·저녁·사료급여 기록 및 병원·백신·구충 통합 관리</p>
@@ -162,6 +162,7 @@
           </div>
 
           <div class="lg:hidden flex items-center gap-1.5">
+            <button type="button" onclick="manualCloudRefresh()" title="서버 최신 데이터 불러오기" class="px-2.5 py-1.5 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-700 text-xs font-extrabold cursor-pointer">🔄</button>
             <button type="button" onclick="toggleTheme()" class="px-2.5 py-1.5 rounded-xl border border-slate-200 bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer"><span id="mobileThemeIcon">🌙</span></button>
             <button type="button" onclick="openMyAccountModal()" class="px-2.5 py-1.5 rounded-xl border border-slate-200 bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer">내정보</button>
             <button type="button" onclick="handleLogout()" class="px-2.5 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-extrabold cursor-pointer">로그아웃</button>
@@ -182,6 +183,7 @@
           </nav>
 
           <div class="hidden lg:flex items-center gap-1.5 shrink-0">
+            <button type="button" onclick="manualCloudRefresh()" class="px-3 py-2 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-extrabold flex items-center gap-1 cursor-pointer"><span>🔄</span><span>새로고침</span></button>
             <button type="button" onclick="toggleTheme()" class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1 cursor-pointer"><span id="desktopThemeIcon">🌙</span><span id="desktopThemeText">다크모드</span></button>
             <button type="button" onclick="openMyAccountModal()" class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer">⚙️ 내정보</button>
             <button type="button" onclick="handleLogout()" class="px-3 py-2 rounded-xl border border-slate-300 bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold shadow-xs flex items-center gap-1 cursor-pointer"><span>🔓</span><span>로그아웃</span></button>
@@ -1011,7 +1013,7 @@
   <!-- Firebase 및 전체 애플리케이션 로직 -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    import { getFirestore, doc, getDoc, getDocs, setDoc, deleteDoc, collection, query, where } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     window.toggleTheme = function() {
       const isDark = document.documentElement.classList.toggle('dark');
@@ -1168,7 +1170,96 @@
       return base;
     }
 
-    // Firebase 연동
+    // =========================================================================
+    // Firebase 연동 (읽기 할당량 절약형: 캐시 우선 + 단발성 조회 + 기간 제한)
+    // =========================================================================
+    const CACHE_KEYS = {
+      dogs: 'kp_cache_dogs_v1',
+      logs: 'kp_cache_logs_v1',
+      med: 'kp_cache_med_v1',
+      roster: 'kp_cache_roster_v1',
+      meta: 'kp_cache_meta_v1'
+    };
+    const CACHE_TTL_MS = {
+      dogs: 10 * 60 * 1000,   // 실습견 명단: 10분 캐시
+      roster: 10 * 60 * 1000, // 학생 계정/PIN: 10분 캐시
+      logs: 90 * 1000,        // 일일 관리일지: 90초 캐시
+      med: 5 * 60 * 1000      // 병원/백신 기록: 5분 캐시
+    };
+    let isSyncInProgress = false;
+    let loadedFullLogsHistory = false;
+
+    function getRecentDateCutoff(days = 14) {
+      const dt = new Date();
+      dt.setDate(dt.getDate() - days);
+      return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+    }
+
+    function readLocalCache(key) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function writeLocalCache(key, value) {
+      try {
+        localStorage.setItem(key, JSON.stringify(value));
+      } catch (e) {
+        // 용량 초과 시 무시
+      }
+    }
+
+    function getCacheMeta() {
+      return readLocalCache(CACHE_KEYS.meta) || {};
+    }
+
+    function updateCacheMeta(partial) {
+      const next = { ...getCacheMeta(), ...partial };
+      writeLocalCache(CACHE_KEYS.meta, next);
+    }
+
+    function hydrateFromLocalCache() {
+      const cachedDogs = readLocalCache(CACHE_KEYS.dogs);
+      if (Array.isArray(cachedDogs) && cachedDogs.length > 0) {
+        state.dogs = cachedDogs;
+      }
+      const cachedLogs = readLocalCache(CACHE_KEYS.logs);
+      if (Array.isArray(cachedLogs)) {
+        state.logs = cachedLogs;
+      }
+      const cachedMed = readLocalCache(CACHE_KEYS.med);
+      if (Array.isArray(cachedMed)) {
+        state.medicalLogs = cachedMed;
+      }
+      const cachedRoster = readLocalCache(CACHE_KEYS.roster);
+      if (cachedRoster && typeof cachedRoster === 'object') {
+        if (Array.isArray(cachedRoster.students) && cachedRoster.students.length > 0) {
+          state.students = cachedRoster.students;
+        }
+        if (cachedRoster.teacherPin) {
+          state.teacherPin = cachedRoster.teacherPin;
+        }
+      }
+    }
+
+    function setSyncBadgeState(mode, labelText) {
+      const badge = document.getElementById('syncStatusBadge');
+      if (!badge) return;
+      if (mode === 'loading') {
+        badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-sky-50 text-sky-700 border border-sky-200';
+        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-sky-500 animate-ping"></span>${escapeHtml(labelText || '동기화 중...')}`;
+      } else if (mode === 'error') {
+        badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200';
+        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>${escapeHtml(labelText || '한도 초과/오프라인')}`;
+      } else {
+        badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200';
+        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>${escapeHtml(labelText || '절약 동기화 완료')}`;
+      }
+    }
+
     async function initCloudSync() {
       try {
         const firebaseConfig = {
@@ -1184,60 +1275,128 @@
         const db = getFirestore(app);
         state.db = db;
         state.useFirebase = true;
-        setupFirestoreListeners();
+        await fetchCloudData({ force: false, includeMedical: false, fullLogs: false });
       } catch (e) {
         console.warn('Firebase 연결 오류:', e);
+        setSyncBadgeState('error', '오프라인 모드');
       }
     }
 
-    function setupFirestoreListeners() {
-      if (!state.db) return;
+    async function fetchCloudData({ force = false, includeMedical = false, fullLogs = false } = {}) {
+      if (!state.db || isSyncInProgress) return;
+      isSyncInProgress = true;
       const db = state.db;
+      const now = Date.now();
+      const meta = getCacheMeta();
+      let didReadRemote = false;
 
-      const handleSyncError = (err) => {
-        console.error('Firestore 동기화 오류:', err);
-        showToast('서버 연결 또는 일일 무료 한도 제한을 확인해 주세요.', 'error');
-      };
+      setSyncBadgeState('loading', '데이터 확인 중...');
 
-      onSnapshot(collection(db, 'dogs'), (snapshot) => {
-        if (snapshot.empty) return;
-        const loadedDogs = [];
-        snapshot.forEach((docSnap) => loadedDogs.push(docSnap.data()));
-        loadedDogs.sort((a, b) => (a.no || 999) - (b.no || 999));
-        state.dogs = loadedDogs;
-        refreshAllViews();
-      }, handleSyncError);
-
-      onSnapshot(collection(db, 'care_logs'), (snapshot) => {
-        const loadedLogs = [];
-        snapshot.forEach((docSnap) => loadedLogs.push(docSnap.data()));
-        state.logs = loadedLogs;
-        refreshAllViews();
-      }, handleSyncError);
-
-      onSnapshot(collection(db, 'medical_logs'), (snapshot) => {
-        const loadedMed = [];
-        snapshot.forEach((docSnap) => loadedMed.push(docSnap.data()));
-        state.medicalLogs = loadedMed;
-        renderMedicalTable();
-      }, handleSyncError);
-
-      onSnapshot(doc(db, 'system', 'roster'), (docSnap) => {
-        if (!docSnap.exists()) return;
-        const data = docSnap.data();
-        if (data.students && Array.isArray(data.students) && data.students.length > 0) state.students = data.students;
-        if (data.teacherPin) state.teacherPin = data.teacherPin;
-        if (state.loggedInUser && state.loggedInUser.role === 'student') {
-          const found = state.students.find(s => s.id === state.loggedInUser.id);
-          if (found) state.loggedInUser.name = found.name || '';
+      try {
+        // 1) 실습견 명단 (10분 캐시)
+        const needDogs = force || !meta.dogsAt || (now - meta.dogsAt > CACHE_TTL_MS.dogs) || !readLocalCache(CACHE_KEYS.dogs);
+        if (needDogs) {
+          const snap = await getDocs(collection(db, 'dogs'));
+          if (!snap.empty) {
+            const loadedDogs = [];
+            snap.forEach((docSnap) => loadedDogs.push(docSnap.data()));
+            loadedDogs.sort((a, b) => (a.no || 999) - (b.no || 999));
+            state.dogs = loadedDogs;
+            writeLocalCache(CACHE_KEYS.dogs, loadedDogs);
+          }
+          updateCacheMeta({ dogsAt: now });
+          didReadRemote = true;
         }
+
+        // 2) 학생 계정 및 교사 PIN (단일 문서 1건, 10분 캐시)
+        const needRoster = force || !meta.rosterAt || (now - meta.rosterAt > CACHE_TTL_MS.roster) || !readLocalCache(CACHE_KEYS.roster);
+        if (needRoster) {
+          const rosterSnap = await getDoc(doc(db, 'system', 'roster'));
+          if (rosterSnap.exists()) {
+            const data = rosterSnap.data();
+            if (Array.isArray(data.students) && data.students.length > 0) state.students = data.students;
+            if (data.teacherPin) state.teacherPin = data.teacherPin;
+            writeLocalCache(CACHE_KEYS.roster, { students: state.students, teacherPin: state.teacherPin });
+            if (state.loggedInUser && state.loggedInUser.role === 'student') {
+              const found = state.students.find(s => s.id === state.loggedInUser.id);
+              if (found) state.loggedInUser.name = found.name || '';
+            }
+          }
+          updateCacheMeta({ rosterAt: now });
+          didReadRemote = true;
+        }
+
+        // 3) 일일 관리 일지 (기본 최근 14일치만 조회 -> 전체 기록/모니터링 과거일 조회 시에만 전체 로드)
+        const needFullNow = fullLogs && !loadedFullLogsHistory;
+        const needLogs = force || needFullNow || !meta.logsAt || (now - meta.logsAt > CACHE_TTL_MS.logs) || !readLocalCache(CACHE_KEYS.logs);
+        if (needLogs) {
+          let logSnap;
+          if (fullLogs || loadedFullLogsHistory) {
+            logSnap = await getDocs(collection(db, 'care_logs'));
+            loadedFullLogsHistory = true;
+          } else {
+            const cutoff = getRecentDateCutoff(14);
+            logSnap = await getDocs(query(collection(db, 'care_logs'), where('date', '>=', cutoff)));
+          }
+          const fetchedLogs = [];
+          logSnap.forEach((docSnap) => fetchedLogs.push(docSnap.data()));
+
+          if (fullLogs || loadedFullLogsHistory) {
+            state.logs = fetchedLogs;
+          } else {
+            // 기존 캐시된 과거 로그와 병합하여 유실 방지
+            const cutoff = getRecentDateCutoff(14);
+            const olderCached = (state.logs || []).filter(l => l.date && l.date < cutoff);
+            const mergedMap = new Map();
+            olderCached.forEach(l => mergedMap.set(l.id, l));
+            fetchedLogs.forEach(l => mergedMap.set(l.id, l));
+            state.logs = Array.from(mergedMap.values());
+          }
+          writeLocalCache(CACHE_KEYS.logs, state.logs);
+          updateCacheMeta({ logsAt: now });
+          didReadRemote = true;
+        }
+
+        // 4) 병원·백신·구충 기록 (해당 탭 열거나 강제 새로고침 시에만 로드)
+        const needMed = includeMedical && (force || !meta.medAt || (now - meta.medAt > CACHE_TTL_MS.med) || !readLocalCache(CACHE_KEYS.med));
+        if (needMed) {
+          const medSnap = await getDocs(collection(db, 'medical_logs'));
+          const loadedMed = [];
+          medSnap.forEach((docSnap) => loadedMed.push(docSnap.data()));
+          state.medicalLogs = loadedMed;
+          writeLocalCache(CACHE_KEYS.med, loadedMed);
+          updateCacheMeta({ medAt: now });
+          didReadRemote = true;
+        }
+
         refreshAllViews();
-      }, handleSyncError);
+        const timeStr = new Date().toTimeString().slice(0, 5);
+        setSyncBadgeState('ok', didReadRemote ? `동기화됨 (${timeStr})` : `캐시 절약 중 (${timeStr})`);
+      } catch (err) {
+        console.error('Firestore 동기화 오류:', err);
+        setSyncBadgeState('error', '할당량 초과·캐시 사용');
+        showToast('서버 읽기 한도가 초과되어 기기 저장 데이터로 동작합니다.', 'error');
+      } finally {
+        isSyncInProgress = false;
+      }
     }
+
+    window.manualCloudRefresh = async function() {
+      const onMedTab = state.mainTab === 'medical';
+      const onHistoryTab = state.mainTab === 'history';
+      await fetchCloudData({
+        force: true,
+        includeMedical: onMedTab,
+        fullLogs: onHistoryTab || loadedFullLogsHistory
+      });
+      showToast('최신 서버 데이터를 불러왔습니다.');
+    };
 
     async function saveRosterToCloud() {
       if (state.useFirebase && state.db) {
         try {
+          writeLocalCache(CACHE_KEYS.roster, { students: state.students, teacherPin: state.teacherPin });
+          updateCacheMeta({ rosterAt: Date.now() });
           await setDoc(doc(state.db, 'system', 'roster'), {
             students: state.students,
             teacherPin: state.teacherPin,
@@ -1256,6 +1415,8 @@
       else state.dogs.push(dogObj);
       state.dogs.sort((a, b) => (a.no || 999) - (b.no || 999));
       refreshAllViews();
+      writeLocalCache(CACHE_KEYS.dogs, state.dogs);
+      updateCacheMeta({ dogsAt: Date.now() });
       if (state.useFirebase && state.db) {
         try {
           await setDoc(doc(state.db, 'dogs', dogObj.id), dogObj);
@@ -1269,6 +1430,8 @@
     async function removeDogRecord(dogId) {
       state.dogs = state.dogs.filter((d) => d.id !== dogId);
       refreshAllViews();
+      writeLocalCache(CACHE_KEYS.dogs, state.dogs);
+      updateCacheMeta({ dogsAt: Date.now() });
       if (state.useFirebase && state.db) await deleteDoc(doc(state.db, 'dogs', dogId));
     }
 
@@ -1277,12 +1440,16 @@
       if (idx >= 0) state.logs[idx] = logObj;
       else state.logs.push(logObj);
       refreshAllViews();
+      writeLocalCache(CACHE_KEYS.logs, state.logs);
+      updateCacheMeta({ logsAt: Date.now() });
       if (state.useFirebase && state.db) await setDoc(doc(state.db, 'care_logs', logObj.id), logObj);
     }
 
     async function removeLogRecord(logId) {
       state.logs = state.logs.filter((l) => l.id !== logId);
       refreshAllViews();
+      writeLocalCache(CACHE_KEYS.logs, state.logs);
+      updateCacheMeta({ logsAt: Date.now() });
       if (state.useFirebase && state.db) await deleteDoc(doc(state.db, 'care_logs', logId));
     }
 
@@ -1291,12 +1458,16 @@
       if (idx >= 0) state.medicalLogs[idx] = medObj;
       else state.medicalLogs.push(medObj);
       renderMedicalTable();
+      writeLocalCache(CACHE_KEYS.med, state.medicalLogs);
+      updateCacheMeta({ medAt: Date.now() });
       if (state.useFirebase && state.db) await setDoc(doc(state.db, 'medical_logs', medObj.id), medObj);
     }
 
     async function removeMedicalRecord(medId) {
       state.medicalLogs = state.medicalLogs.filter((m) => m.id !== medId);
       renderMedicalTable();
+      writeLocalCache(CACHE_KEYS.med, state.medicalLogs);
+      updateCacheMeta({ medAt: Date.now() });
       if (state.useFirebase && state.db) await deleteDoc(doc(state.db, 'medical_logs', medId));
     }
 
@@ -1475,6 +1646,11 @@
         }
       });
       refreshAllViews();
+      if (tabName === 'medical') {
+        fetchCloudData({ force: false, includeMedical: true, fullLogs: false });
+      } else if (tabName === 'history' && !loadedFullLogsHistory) {
+        fetchCloudData({ force: false, includeMedical: false, fullLogs: true });
+      }
       window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
@@ -2129,7 +2305,15 @@
     // =========================================================================
     // [탭 4 - 교사 전용] 📊 교사 모니터링
     // =========================================================================
-    window.handleMonitorDateChange = function(val) { if (val) { state.monitorDate = val; renderMonitorDashboard(); } };
+    window.handleMonitorDateChange = function(val) {
+      if (val) {
+        state.monitorDate = val;
+        if (!loadedFullLogsHistory && val < getRecentDateCutoff(14)) {
+          fetchCloudData({ force: false, includeMedical: false, fullLogs: true });
+        }
+        renderMonitorDashboard();
+      }
+    };
     window.shiftMonitorDate = function(days) {
       const parts = state.monitorDate.split('-').map(Number);
       const dt = new Date(parts[0], parts[1] - 1, parts[2]);
@@ -2857,6 +3041,7 @@
         }
       } catch (e) {}
 
+      hydrateFromLocalCache();
       refreshAllViews();
       handleFormDogOrSlotChange();
       initCloudSync();
