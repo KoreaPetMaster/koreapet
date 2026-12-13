@@ -2333,12 +2333,6 @@
         return true;
       });
 
-      const sorted = [...state.medicalLogs].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
-      const filtered = sorted.filter(m => {
-        if (dogFilter !== 'ALL' && m.dogId !== dogFilter) return false;
-        if (typeFilter !== 'ALL' && m.type !== typeFilter) return false;
-        return true;
-      });
 
       const countEl = document.getElementById('medTotalCountText');
       if (countEl) countEl.textContent = filtered.length;
