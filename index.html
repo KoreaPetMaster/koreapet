@@ -541,20 +541,30 @@
           </div>
         </form>
 
-        <div class="p-4 sm:p-5 flex flex-wrap items-center justify-between gap-2 bg-white border-b border-slate-200">
+        <div class="p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-white border-b border-slate-200">
           <div class="flex flex-wrap items-center gap-2">
-            <select id="medFilterDog" onchange="renderMedicalTable()" class="px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold">
-              <option value="ALL">모든 실습견 이력 보기</option>
+            <div class="flex items-center gap-1.5 bg-slate-50 px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs font-bold">
+              <span class="text-slate-500">기간</span>
+              <input type="date" id="medQueryStartDate" class="bg-transparent font-extrabold text-slate-800 focus:outline-none">
+              <span>~</span>
+              <input type="date" id="medQueryEndDate" class="bg-transparent font-extrabold text-slate-800 focus:outline-none">
+            </div>
+            <select id="medFilterDog" class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-extrabold">
+              <option value="">강아지 선택 (필수)</option>
+              <option value="ALL">전체 실습견 (선택 기간)</option>
             </select>
-            <select id="medFilterType" onchange="renderMedicalTable()" class="px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold">
+            <select id="medFilterType" class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold">
               <option value="ALL">전체 구분 (병원+백신+구충+처치)</option>
               <option value="병원진료">🏥 병원진료만</option>
               <option value="백신접종">💉 백신접종만</option>
               <option value="구충관리">💊 구충관리만</option>
               <option value="교내처치">🩹 교내처치만</option>
             </select>
+            <button type="button" onclick="queryMedicalLogsByFilter()" class="px-4 py-2 rounded-xl bg-purple-700 hover:bg-purple-800 text-white text-xs font-extrabold shadow-xs cursor-pointer">
+              🔍 조건 조회
+            </button>
           </div>
-          <span class="text-xs font-bold text-slate-500">총 <strong id="medTotalCountText" class="text-purple-700">0</strong>건의 의료·예방 기록 (수정·삭제는 교사 전용)</span>
+          <span class="text-xs font-bold text-slate-500">조회된 기록: <strong id="medTotalCountText" class="text-purple-700">0</strong>건 (기간·강아지 선택 후 조회)</span>
         </div>
 
         <div class="overflow-x-auto">
@@ -589,20 +599,30 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
-          <select id="historyDogFilter" onchange="renderHistoryTable()" class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold text-slate-700">
-            <option value="ALL">모든 실습견 보기</option>
+          <div class="flex items-center gap-1.5 bg-slate-50 px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs font-bold">
+            <span class="text-slate-500">기간</span>
+            <input type="date" id="historyQueryStartDate" class="bg-transparent font-extrabold text-slate-800 focus:outline-none">
+            <span>~</span>
+            <input type="date" id="historyQueryEndDate" class="bg-transparent font-extrabold text-slate-800 focus:outline-none">
+          </div>
+          <select id="historyDogFilter" class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-extrabold text-slate-700">
+            <option value="">강아지 선택 (필수)</option>
+            <option value="ALL">전체 실습견 (선택 기간)</option>
           </select>
-          <select id="historyPeriodFilter" onchange="renderHistoryTable()" class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold text-slate-700">
+          <select id="historyPeriodFilter" class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold text-slate-700">
             <option value="ALL">아침 + 저녁 + 사료 전체</option>
             <option value="AM">☀️ 아침(오전) 기록만</option>
             <option value="PM">🌙 저녁(오후) 기록만</option>
             <option value="FEED">🥣 사료 급여 기록만</option>
           </select>
-          <select id="historyHealthFilter" onchange="renderHistoryTable()" class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold text-slate-700">
+          <select id="historyHealthFilter" class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold text-slate-700">
             <option value="ALL">모든 건강 상태</option>
             <option value="ALERT">🚨 주의/기타 직접입력 기록만</option>
           </select>
-          <button onclick="exportLogsToCSV()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-xs flex items-center gap-1.5 cursor-pointer">
+          <button type="button" onclick="queryCareLogsByFilter()" class="px-4 py-2 rounded-xl bg-[#0062B1] hover:bg-sky-700 text-white text-xs font-extrabold shadow-xs flex items-center gap-1 cursor-pointer">
+            <span>🔍</span><span>조건 조회</span>
+          </button>
+          <button type="button" onclick="exportLogsToCSV()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-xs flex items-center gap-1.5 cursor-pointer">
             <span>📥</span><span>엑셀(CSV) 다운로드</span>
           </button>
         </div>
@@ -1647,9 +1667,11 @@
       });
       refreshAllViews();
       if (tabName === 'medical') {
-        fetchCloudData({ force: false, includeMedical: true, fullLogs: false });
-      } else if (tabName === 'history' && !loadedFullLogsHistory) {
-        fetchCloudData({ force: false, includeMedical: false, fullLogs: true });
+        ensureDefaultQueryDates('medQueryStartDate', 'medQueryEndDate');
+        renderMedicalTable();
+      } else if (tabName === 'history') {
+        ensureDefaultQueryDates('historyQueryStartDate', 'historyQueryEndDate');
+        renderHistoryTable();
       }
       window.scrollTo({ top: 0, behavior: 'smooth' });
     };
@@ -2091,8 +2113,8 @@
         if (state.dogs.some(d => d.id === cur)) selForm.value = cur;
       }
       if (selFilter) {
-        const curF = selFilter.value || 'ALL';
-        selFilter.innerHTML = `<option value="ALL">모든 실습견 이력 보기 (${state.dogs.length}두)</option>` +
+        const curF = selFilter.value || '';
+        selFilter.innerHTML = `<option value="">강아지 선택 (필수)</option><option value="ALL">전체 실습견 (${state.dogs.length}두)</option>` +
           state.dogs.map((d, i) => `<option value="${d.id}">${d.no || i + 1}. ${escapeHtml(d.name)}</option>`).join('');
         if (curF === 'ALL' || state.dogs.some(d => d.id === curF)) selFilter.value = curF;
       }
@@ -2231,11 +2253,85 @@
       showToast('의료 기록이 삭제되었습니다.');
     };
 
+    let hasQueriedMedical = false;
+    let hasQueriedHistory = false;
+
+    function ensureDefaultQueryDates(startId, endId) {
+      const sEl = document.getElementById(startId);
+      const eEl = document.getElementById(endId);
+      if (eEl && !eEl.value) eEl.value = TODAY_STR;
+      if (sEl && !sEl.value) sEl.value = getRecentDateCutoff(7);
+    }
+
+    function mergeById(existingArr, incomingArr) {
+      const map = new Map();
+      (existingArr || []).forEach(item => { if (item && item.id) map.set(item.id, item); });
+      (incomingArr || []).forEach(item => { if (item && item.id) map.set(item.id, item); });
+      return Array.from(map.values());
+    }
+
+    window.queryMedicalLogsByFilter = async function() {
+      const startVal = document.getElementById('medQueryStartDate')?.value || '';
+      const endVal = document.getElementById('medQueryEndDate')?.value || '';
+      const dogVal = document.getElementById('medFilterDog')?.value || '';
+
+      if (!startVal || !endVal) {
+        return showToast('조회할 시작일과 종료일(기간)을 먼저 선택해 주세요.', 'error');
+      }
+      if (startVal > endVal) {
+        return showToast('시작일이 종료일보다 늦을 수 없습니다.', 'error');
+      }
+      if (!dogVal) {
+        return showToast('조회할 강아지를 먼저 선택해 주세요. (전체 선택 가능)', 'error');
+      }
+
+      hasQueriedMedical = true;
+
+      if (state.useFirebase && state.db) {
+        setSyncBadgeState('loading', '의료 기록 조회 중...');
+        try {
+          const qRef = query(
+            collection(state.db, 'medical_logs'),
+            where('date', '>=', startVal),
+            where('date', '<=', endVal)
+          );
+          const snap = await getDocs(qRef);
+          const fetched = [];
+          snap.forEach((docSnap) => fetched.push(docSnap.data()));
+          state.medicalLogs = mergeById(state.medicalLogs, fetched);
+          writeLocalCache(CACHE_KEYS.med, state.medicalLogs);
+          setSyncBadgeState('ok', '기간 조회 완료');
+        } catch (err) {
+          console.error('의료 기록 기간 조회 오류:', err);
+          setSyncBadgeState('error', '조회 오류·캐시 사용');
+          showToast('서버 조회 중 문제가 발생해 기기 저장 내역으로 표시합니다.', 'error');
+        }
+      }
+      renderMedicalTable();
+    };
+
     window.renderMedicalTable = function() {
       const tbody = document.getElementById('medicalTableBody');
       if (!tbody) return;
-      const dogFilter = document.getElementById('medFilterDog')?.value || 'ALL';
+      const startVal = document.getElementById('medQueryStartDate')?.value || '';
+      const endVal = document.getElementById('medQueryEndDate')?.value || '';
+      const dogFilter = document.getElementById('medFilterDog')?.value || '';
       const typeFilter = document.getElementById('medFilterType')?.value || 'ALL';
+
+      if (!hasQueriedMedical || !dogFilter || !startVal || !endVal) {
+        const countEl = document.getElementById('medTotalCountText');
+        if (countEl) countEl.textContent = '0';
+        tbody.innerHTML = `<tr><td colspan="8" class="py-10 text-center text-slate-500 font-bold">읽기 절약을 위해 <strong>기간</strong>과 <strong>강아지</strong>를 선택한 뒤 <strong>[🔍 조건 조회]</strong>를 눌러 주세요.</td></tr>`;
+        return;
+      }
+
+      const sorted = [...state.medicalLogs].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+      const filtered = sorted.filter(m => {
+        if (m.date && (m.date < startVal || m.date > endVal)) return false;
+        if (dogFilter !== 'ALL' && m.dogId !== dogFilter) return false;
+        if (typeFilter !== 'ALL' && m.type !== typeFilter) return false;
+        return true;
+      });
 
       const sorted = [...state.medicalLogs].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
       const filtered = sorted.filter(m => {
@@ -2901,7 +2997,7 @@
       const sel = document.getElementById('historyDogFilter');
       if (!sel) return;
       const currentVal = sel.value || 'ALL';
-      let html = `<option value="ALL">모든 실습견 보기 (${state.dogs.length}두)</option>`;
+      let html = `<option value="">강아지 선택 (필수)</option><option value="ALL">전체 실습견 (${state.dogs.length}두)</option>`;
       state.dogs.forEach((dog) => {
         html += `<option value="${dog.id}">${dog.no ? dog.no + '. ' : ''}${escapeHtml(dog.name)} (${escapeHtml(formatStudentsList(dog))})</option>`;
       });
@@ -2909,15 +3005,63 @@
       if (state.dogs.some(d => d.id === currentVal)) sel.value = currentVal;
     }
 
+    window.queryCareLogsByFilter = async function() {
+      const startVal = document.getElementById('historyQueryStartDate')?.value || '';
+      const endVal = document.getElementById('historyQueryEndDate')?.value || '';
+      const dogVal = document.getElementById('historyDogFilter')?.value || '';
+
+      if (!startVal || !endVal) {
+        return showToast('조회할 시작일과 종료일(기간)을 먼저 선택해 주세요.', 'error');
+      }
+      if (startVal > endVal) {
+        return showToast('시작일이 종료일보다 늦을 수 없습니다.', 'error');
+      }
+      if (!dogVal) {
+        return showToast('조회할 강아지를 먼저 선택해 주세요. (전체 선택 가능)', 'error');
+      }
+
+      hasQueriedHistory = true;
+
+      if (state.useFirebase && state.db) {
+        setSyncBadgeState('loading', '기간 일지 조회 중...');
+        try {
+          const qRef = query(
+            collection(state.db, 'care_logs'),
+            where('date', '>=', startVal),
+            where('date', '<=', endVal)
+          );
+          const snap = await getDocs(qRef);
+          const fetched = [];
+          snap.forEach((docSnap) => fetched.push(docSnap.data()));
+          state.logs = mergeById(state.logs, fetched);
+          writeLocalCache(CACHE_KEYS.logs, state.logs);
+          setSyncBadgeState('ok', '기간 조회 완료');
+        } catch (err) {
+          console.error('일지 기간 조회 오류:', err);
+          setSyncBadgeState('error', '조회 오류·캐시 사용');
+          showToast('서버 조회 중 문제가 발생해 기기 저장 내역으로 표시합니다.', 'error');
+        }
+      }
+      renderHistoryTable();
+    };
+
     window.renderHistoryTable = function() {
       const tbody = document.getElementById('historyTableBody');
       if (!tbody) return;
-      const dogFilter = document.getElementById('historyDogFilter')?.value || 'ALL';
+      const startVal = document.getElementById('historyQueryStartDate')?.value || '';
+      const endVal = document.getElementById('historyQueryEndDate')?.value || '';
+      const dogFilter = document.getElementById('historyDogFilter')?.value || '';
       const periodFilter = document.getElementById('historyPeriodFilter')?.value || 'ALL';
       const healthFilter = document.getElementById('historyHealthFilter')?.value || 'ALL';
 
+      if (!hasQueriedHistory || !dogFilter || !startVal || !endVal) {
+        tbody.innerHTML = `<tr><td colspan="8" class="py-10 text-center text-slate-500 font-bold">읽기 절약을 위해 <strong>기간</strong>과 <strong>강아지</strong>를 선택한 뒤 <strong>[🔍 조건 조회]</strong>를 눌러 주세요.</td></tr>`;
+        return;
+      }
+
       const sortedLogs = [...state.logs].sort((a, b) => b.date !== a.date ? b.date.localeCompare(a.date) : (b.submittedAt || '').localeCompare(a.submittedAt || ''));
       const filtered = sortedLogs.filter((l) => {
+        if (l.date && (l.date < startVal || l.date > endVal)) return false;
         if (dogFilter !== 'ALL' && l.dogId !== dogFilter) return false;
         if (periodFilter !== 'ALL' && l.period !== periodFilter) return false;
         if (healthFilter === 'ALERT' && !isLogAbnormal(l)) return false;
