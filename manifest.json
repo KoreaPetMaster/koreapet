@@ -1,0 +1,19 @@
+{
+  "name": "한국펫고등학교 실습견 관리 시스템",
+  "short_name": "한국펫고 실습견",
+  "description": "한국펫고등학교 실습견 일일 관리 일지 및 병원·백신·구충 통합 관리 시스템",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f8fafc",
+  "theme_color": "#0062B1",
+  "icons": [
+    {
+      "src": "./app-icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
