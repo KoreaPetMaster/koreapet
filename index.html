@@ -44,13 +44,6 @@
     html.dark .bg-purple-50 { background-color: rgba(88, 28, 135, 0.3) !important; }
     html.dark .text-purple-900, html.dark .text-purple-800 { color: #e9d5ff !important; }
   </style>
-  <meta name="theme-color" content="#0062B1">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="한국펫고 실습견">
-  <link rel="manifest" href="manifest.json">
-  <link rel="apple-touch-icon" href="app-icon.png">
-  <link rel="icon" type="image/png" href="app-icon.png">
 </head>
 <body class="min-h-screen flex flex-col bg-slate-50 text-slate-900 transition-colors duration-200">
 
@@ -114,12 +107,6 @@
         <button type="submit" class="w-full py-3.5 rounded-2xl bg-[#0062B1] hover:bg-sky-700 text-white font-extrabold text-sm shadow-md transition-all cursor-pointer">
           로그인하여 시작하기
         </button>
-
-        <div class="pt-2 border-t border-slate-100">
-          <button type="button" onclick="openPwaInstallHelper()" class="pwa-install-btn w-full py-2.5 px-3 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-900 border border-sky-200 text-xs font-extrabold flex items-center justify-center gap-1.5 transition-all cursor-pointer">
-            <span>📲</span><span>핸드폰 바탕화면에 앱(바로가기) 추가하기</span>
-          </button>
-        </div>
       </form>
     </div>
   </div>
@@ -155,53 +142,53 @@
 
   <!-- 상단 고정 헤더 -->
   <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-xs transition-colors duration-200">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6">
-      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between py-3 gap-3">
-        <div class="flex items-center justify-between gap-2">
-          <div class="flex items-center gap-3">
-            <div class="w-12 h-12 rounded-full bg-white p-0.5 flex items-center justify-center shadow-sm shrink-0 border border-slate-200 overflow-hidden">
-              <img src="logo.jpg" alt="한국펫고등학교 로고" class="w-full h-full object-contain rounded-full" onerror="this.onerror=null; this.outerHTML='<div class=\'w-full h-full rounded-full bg-[#0062B1] text-white flex items-center justify-center font-black text-xs\'>PET</div>';">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6">
+      <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between py-2 gap-2">
+        <div class="flex items-center justify-between gap-2 min-w-0">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-9 h-9 rounded-full bg-white p-0.5 flex items-center justify-center shadow-xs shrink-0 border border-slate-200 overflow-hidden">
+              <img src="logo.jpg" alt="한국펫고등학교 로고" class="w-full h-full object-contain rounded-full" onerror="this.onerror=null; this.outerHTML='<div class=\'w-full h-full rounded-full bg-[#0062B1] text-white flex items-center justify-center font-black text-[10px]\'>PET</div>';">
             </div>
-            <div>
-              <div class="flex items-center gap-2 flex-wrap">
-                <h1 class="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight">한국펫고등학교 실습견 관리 시스템</h1>
-                <span id="roleModeBadge" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-sky-100 text-sky-800 border border-sky-200">🧑‍🎓 학생 모드</span>
-                <span id="syncStatusBadge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <h1 class="text-sm sm:text-base font-extrabold text-slate-900 tracking-tight whitespace-nowrap">한국펫고등학교 실습견 관리</h1>
+                <span id="roleModeBadge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-sky-100 text-sky-800 border border-sky-200 whitespace-nowrap">🧑‍🎓 학생 모드</span>
+                <span id="syncStatusBadge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">
                   <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>절약 동기화
                 </span>
               </div>
-              <p class="text-xs text-slate-500">아침·저녁·사료급여 기록 및 병원·백신·구충 통합 관리</p>
+              <p class="hidden sm:block text-[11px] text-slate-500 truncate">아침·저녁·사료급여 기록 및 병원·백신·구충 통합 관리</p>
             </div>
           </div>
 
-          <div class="lg:hidden flex items-center gap-1.5">
-            <button type="button" onclick="openPwaInstallHelper()" title="핸드폰 바탕화면에 앱 추가" class="pwa-install-btn px-2.5 py-1.5 rounded-xl border border-sky-200 bg-sky-50 text-sky-800 text-xs font-extrabold cursor-pointer">📲 앱추가</button>
-            <button type="button" onclick="manualCloudRefresh()" title="서버 최신 데이터 불러오기" class="px-2.5 py-1.5 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-700 text-xs font-extrabold cursor-pointer">🔄</button>
-            <button type="button" onclick="toggleTheme()" class="px-2.5 py-1.5 rounded-xl border border-slate-200 bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer"><span id="mobileThemeIcon">🌙</span></button>
-            <button type="button" onclick="openMyAccountModal()" class="px-2.5 py-1.5 rounded-xl border border-slate-200 bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer">내정보</button>
-            <button type="button" onclick="handleLogout()" class="px-2.5 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-extrabold cursor-pointer">로그아웃</button>
+          <div class="xl:hidden flex items-center gap-1 shrink-0">
+            <button type="button" onclick="openPwaInstallHelper()" title="핸드폰 바탕화면에 앱 추가" class="pwa-install-btn px-2 py-1 rounded-lg border border-sky-200 bg-sky-50 text-sky-800 text-[11px] font-extrabold whitespace-nowrap cursor-pointer">📲 앱추가</button>
+            <button type="button" onclick="manualCloudRefresh()" title="서버 최신 데이터 불러오기" class="px-2 py-1 rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-700 text-[11px] font-extrabold whitespace-nowrap cursor-pointer">🔄</button>
+            <button type="button" onclick="toggleTheme()" class="px-2 py-1 rounded-lg border border-slate-200 bg-slate-100 text-slate-700 text-[11px] font-bold cursor-pointer"><span id="mobileThemeIcon">🌙</span></button>
+            <button type="button" onclick="openMyAccountModal()" class="px-2 py-1 rounded-lg border border-slate-200 bg-slate-100 text-slate-700 text-[11px] font-bold whitespace-nowrap cursor-pointer">내정보</button>
+            <button type="button" onclick="handleLogout()" class="px-2 py-1 rounded-lg bg-slate-900 text-white text-[11px] font-extrabold whitespace-nowrap cursor-pointer">로그아웃</button>
           </div>
         </div>
 
-        <div class="flex items-center justify-between lg:justify-end gap-2">
-          <nav class="flex items-center gap-1 bg-slate-100 p-1 rounded-2xl overflow-x-auto">
-            <button onclick="switchMainTab('write')" id="navBtn-write" class="nav-tab-btn whitespace-nowrap px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all bg-white text-sky-700 shadow-xs flex items-center gap-1 cursor-pointer"><span>✏️</span><span>일지 작성</span></button>
-            <button onclick="switchMainTab('medical')" id="navBtn-medical" class="nav-tab-btn whitespace-nowrap px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all text-slate-600 hover:text-slate-900 flex items-center gap-1 cursor-pointer"><span>🏥</span><span>병원·백신·구충</span></button>
-            <button onclick="switchMainTab('history')" id="navBtn-history" class="nav-tab-btn whitespace-nowrap px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all text-slate-600 hover:text-slate-900 flex items-center gap-1 cursor-pointer"><span>📋</span><span>전체 기록·엑셀</span></button>
-            <button onclick="switchMainTab('monitor')" id="navBtn-monitor" class="teacher-only-nav hidden whitespace-nowrap px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all text-slate-600 hover:text-slate-900 flex items-center gap-1 cursor-pointer">
+        <div class="flex items-center justify-between xl:justify-end gap-2">
+          <nav class="flex items-center gap-1 bg-slate-100 p-1 rounded-xl overflow-x-auto max-w-full">
+            <button onclick="switchMainTab('write')" id="navBtn-write" class="nav-tab-btn whitespace-nowrap px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all bg-white text-sky-700 shadow-2xs flex items-center gap-1 shrink-0 cursor-pointer"><span>✏️</span><span>일지 작성</span></button>
+            <button onclick="switchMainTab('medical')" id="navBtn-medical" class="nav-tab-btn whitespace-nowrap px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all text-slate-600 hover:text-slate-900 flex items-center gap-1 shrink-0 cursor-pointer"><span>🏥</span><span>병원·백신·구충</span></button>
+            <button onclick="switchMainTab('history')" id="navBtn-history" class="nav-tab-btn whitespace-nowrap px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all text-slate-600 hover:text-slate-900 flex items-center gap-1 shrink-0 cursor-pointer"><span>📋</span><span>전체 기록·엑셀</span></button>
+            <button onclick="switchMainTab('monitor')" id="navBtn-monitor" class="teacher-only-nav hidden whitespace-nowrap px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all text-slate-600 hover:text-slate-900 flex items-center gap-1 shrink-0 cursor-pointer">
               <span>📊</span><span>교사 모니터링</span>
               <span id="navMissingCountBadge" class="ml-0.5 px-1.5 py-0.2 bg-rose-500 text-white text-[10px] rounded-full font-extrabold">0</span>
             </button>
-            <button onclick="switchMainTab('settings')" id="navBtn-settings" class="teacher-only-nav hidden whitespace-nowrap px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all text-slate-600 hover:text-slate-900 flex items-center gap-1 cursor-pointer"><span>🐶</span><span>실습견·입양 관리</span></button>
-            <button onclick="switchMainTab('students')" id="navBtn-students" class="teacher-only-nav hidden whitespace-nowrap px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all text-slate-600 hover:text-slate-900 flex items-center gap-1 cursor-pointer"><span>🧑‍🎓</span><span>학생 계정·진급</span></button>
+            <button onclick="switchMainTab('settings')" id="navBtn-settings" class="teacher-only-nav hidden whitespace-nowrap px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all text-slate-600 hover:text-slate-900 flex items-center gap-1 shrink-0 cursor-pointer"><span>🐶</span><span>실습견·입양</span></button>
+            <button onclick="switchMainTab('students')" id="navBtn-students" class="teacher-only-nav hidden whitespace-nowrap px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all text-slate-600 hover:text-slate-900 flex items-center gap-1 shrink-0 cursor-pointer"><span>🧑‍🎓</span><span>학생 계정</span></button>
           </nav>
 
-          <div class="hidden lg:flex items-center gap-1.5 shrink-0">
-            <button type="button" onclick="openPwaInstallHelper()" class="pwa-install-btn px-3 py-2 rounded-xl border border-sky-200 bg-sky-50 hover:bg-sky-100 text-sky-800 text-xs font-extrabold flex items-center gap-1 cursor-pointer"><span>📲</span><span>앱 설치</span></button>
-            <button type="button" onclick="manualCloudRefresh()" class="px-3 py-2 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-extrabold flex items-center gap-1 cursor-pointer"><span>🔄</span><span>새로고침</span></button>
-            <button type="button" onclick="toggleTheme()" class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1 cursor-pointer"><span id="desktopThemeIcon">🌙</span><span id="desktopThemeText">다크모드</span></button>
-            <button type="button" onclick="openMyAccountModal()" class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer">⚙️ 내정보</button>
-            <button type="button" onclick="handleLogout()" class="px-3 py-2 rounded-xl border border-slate-300 bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold shadow-xs flex items-center gap-1 cursor-pointer"><span>🔓</span><span>로그아웃</span></button>
+          <div class="hidden xl:flex items-center gap-1.5 shrink-0">
+            <button type="button" onclick="openPwaInstallHelper()" class="pwa-install-btn px-2.5 py-1.5 rounded-lg border border-sky-200 bg-sky-50 hover:bg-sky-100 text-sky-800 text-xs font-extrabold flex items-center gap-1 whitespace-nowrap cursor-pointer"><span>📲</span><span>앱 설치</span></button>
+            <button type="button" onclick="manualCloudRefresh()" class="px-2.5 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-extrabold flex items-center gap-1 whitespace-nowrap cursor-pointer"><span>🔄</span><span>새로고침</span></button>
+            <button type="button" onclick="toggleTheme()" class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1 whitespace-nowrap cursor-pointer"><span id="desktopThemeIcon">🌙</span><span id="desktopThemeText">다크모드</span></button>
+            <button type="button" onclick="openMyAccountModal()" class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold whitespace-nowrap cursor-pointer">⚙️ 내정보</button>
+            <button type="button" onclick="handleLogout()" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold shadow-2xs flex items-center gap-1 whitespace-nowrap cursor-pointer"><span>🔓</span><span>로그아웃</span></button>
           </div>
         </div>
       </div>
@@ -3198,118 +3185,6 @@
       refreshAllViews();
       handleFormDogOrSlotChange();
       initCloudSync();
-    });
-  </script>
-
-  <!-- 📲 핸드폰 바탕화면 앱 추가 안내 모달 (갤럭시 & 아이폰 지원) -->
-  <div id="pwaInstallModal" class="fixed inset-0 z-50 hidden bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-3xl max-w-md w-full overflow-hidden shadow-2xl border border-slate-200 fade-in">
-      <div class="bg-gradient-to-r from-[#0062B1] to-sky-700 px-6 py-4 text-white flex items-center justify-between">
-        <div class="flex items-center gap-2.5">
-          <img src="app-icon.png" alt="앱 아이콘" class="w-9 h-9 rounded-xl bg-white p-0.5 object-contain shadow-xs">
-          <div>
-            <h3 class="text-base font-extrabold">📲 핸드폰 바탕화면 앱 추가</h3>
-            <p class="text-[11px] text-sky-100">홈 화면에 학교 아이콘이 생성되어 앱처럼 실행됩니다</p>
-          </div>
-        </div>
-        <button type="button" onclick="closePwaInstallModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-white font-bold cursor-pointer">✕</button>
-      </div>
-
-      <div class="p-6 space-y-4 text-xs sm:text-sm">
-        <div id="pwaNativePromptBox" class="hidden p-4 rounded-2xl bg-emerald-50 border border-emerald-200 space-y-2.5">
-          <p class="font-extrabold text-emerald-950 text-xs">✅ 지금 바로 원클릭으로 앱을 설치할 수 있습니다!</p>
-          <button type="button" onclick="triggerNativePwaInstall()" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs sm:text-sm shadow-sm cursor-pointer">
-            📲 지금 바로 홈 화면에 설치하기
-          </button>
-        </div>
-
-        <div class="p-4 rounded-2xl bg-sky-50 border border-sky-200 space-y-1.5">
-          <div class="font-extrabold text-sky-950 text-xs sm:text-sm">🤖 갤럭시 (삼성 인터넷 · 크롬)</div>
-          <ol class="list-decimal list-inside space-y-1 text-xs text-slate-700 leading-relaxed">
-            <li>화면 오른쪽 위(또는 아래) <strong>[⋮] 더보기</strong> 또는 <strong>[≡] 메뉴</strong>를 누릅니다.</li>
-            <li><strong>[홈 화면에 추가]</strong> 또는 <strong>[앱 설치]</strong>를 선택합니다.</li>
-            <li><strong>[설치]</strong> 또는 <strong>[추가]</strong>를 누르면 바탕화면에 학교 아이콘이 생깁니다.</li>
-          </ol>
-        </div>
-
-        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5">
-          <div class="font-extrabold text-slate-900 text-xs sm:text-sm">🍎 아이폰 (Safari 사파리 브라우저 필수)</div>
-          <ol class="list-decimal list-inside space-y-1 text-xs text-slate-700 leading-relaxed">
-            <li>반드시 <strong>Safari(사파리)</strong> 앱으로 접속해 주세요. (카톡 내 브라우저 X)</li>
-            <li>화면 하단 가운데 <strong>[공유 버튼 (네모 위 화살표 ⬆️)]</strong>을 누릅니다.</li>
-            <li>아래로 내려 <strong>[홈 화면에 추가 ➕]</strong> ➔ 오른쪽 위 <strong>[추가]</strong>를 누릅니다.</li>
-          </ol>
-        </div>
-
-        <div class="flex justify-end pt-1">
-          <button type="button" onclick="closePwaInstallModal()" class="px-5 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-extrabold cursor-pointer">확인</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <script>
-    let deferredInstallPrompt = null;
-
-    if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').catch(() => {});
-      });
-    }
-
-    window.addEventListener('beforeinstallprompt', (e) => {
-      e.preventDefault();
-      deferredInstallPrompt = e;
-      const box = document.getElementById('pwaNativePromptBox');
-      if (box) box.classList.remove('hidden');
-    });
-
-    window.addEventListener('appinstalled', () => {
-      deferredInstallPrompt = null;
-      document.querySelectorAll('.pwa-install-btn').forEach((btn) => btn.classList.add('hidden'));
-      const modal = document.getElementById('pwaInstallModal');
-      if (modal) modal.classList.add('hidden');
-    });
-
-    window.openPwaInstallHelper = async function() {
-      const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-      if (isStandalone) {
-        alert('이미 핸드폰 홈 화면에 앱으로 설치되어 실행 중입니다!');
-        return;
-      }
-      if (deferredInstallPrompt) {
-        deferredInstallPrompt.prompt();
-        const choice = await deferredInstallPrompt.userChoice;
-        if (choice && choice.outcome === 'accepted') {
-          deferredInstallPrompt = null;
-          return;
-        }
-      }
-      const modal = document.getElementById('pwaInstallModal');
-      if (modal) modal.classList.remove('hidden');
-    };
-
-    window.triggerNativePwaInstall = async function() {
-      if (!deferredInstallPrompt) return;
-      deferredInstallPrompt.prompt();
-      const choice = await deferredInstallPrompt.userChoice;
-      if (choice && choice.outcome === 'accepted') {
-        deferredInstallPrompt = null;
-        closePwaInstallModal();
-      }
-    };
-
-    window.closePwaInstallModal = function() {
-      const modal = document.getElementById('pwaInstallModal');
-      if (modal) modal.classList.add('hidden');
-    };
-
-    // 이미 홈 화면 앱으로 실행된 상태라면 설치 버튼 자동 숨김
-    window.addEventListener('DOMContentLoaded', () => {
-      const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-      if (isStandalone) {
-        document.querySelectorAll('.pwa-install-btn').forEach((btn) => btn.classList.add('hidden'));
-      }
     });
   </script>
 </body>
